@@ -21,7 +21,7 @@ Work through three **gates** in order. Each gate ends at **Stop**: present the r
 
 Answer each item in writing:
 
-- **Side effects:** for every API new to the repo, cite its docs and state what it does beyond our need, any global or persistent state it changes (outside our own code too), and how it fails. Name the narrowest API that does only what we need, and use it. Done when every new call is listed.
+- **Side effects:** for every API new to the repo, cite its docs and state what it does beyond our need, any global or persistent state it changes (outside our own code too), and how it fails. Name the narrowest API that does only what we need and default to it; keep a broader one only with evidence (docs or a test) that the narrow one falls short. Done when every new call is listed.
 - **Cost:** where the new code runs and how often. List what it adds (I/O, network calls, waits, loops over large data, memory, bundle or binary size) with the worst case, and flag anything on a path users wait on or that runs at high volume.
 - **Layering:** the change sits at the layer that owns the concern, and every Gate 1 reader still sees consistent data.
 - **Defaults:** if behaviour users rely on changes, add a way to turn it off that follows how this project handles options. Cover every locale, platform and environment the project supports.
