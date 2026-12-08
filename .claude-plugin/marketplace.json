@@ -1,0 +1,11 @@
+{
+  "name": "tusharxclaude-skills",
+  "owner": { "name": "tusharxclaude" },
+  "plugins": [
+    {
+      "name": "tusharxclaude-skills",
+      "source": "./",
+      "description": "Personal Claude Code skills."
+    }
+  ]
+}
