@@ -4,22 +4,22 @@
   "metric_compare": "Forkrail $54",
   "cost_prefix": "Idle: ",
   "zones": [
-    { "id": "ext", "title": "1. Outside", "tag": "Actors", "cols": 1, "width": 1.02 },
+    { "id": "ext", "title": "Outside", "tag": "Actors", "cols": 1, "width": 1.02 },
     {
       "id": "ctrl",
-      "title": "2. Control Plane",
-      "tag": "AWS · 1×",
+      "title": "Control plane",
+      "tag": "AWS, one copy",
       "cols": 2,
       "width": 1.85,
       "footer": ["Installed once via <b>npx hush install</b>", "OpenTofu"]
     },
     {
       "id": "site",
-      "title": "3. Edge & Per-Site",
-      "tag": "AWS · 0-idle",
+      "title": "Edge and per-site",
+      "tag": "AWS, scales to zero",
       "cols": 2,
       "width": 1.85,
-      "status_bar": { "id": "kvs", "left": "littledays.app →", "default": "S3 + λ :v14" }
+      "status_bar": { "id": "kvs", "left": "littledays.app", "default": "S3 + λ :v14" }
     }
   ],
   "nodes": [
@@ -29,7 +29,7 @@
     { "id": "claude", "zone": "ext", "icon": "claude", "short": "Claude / AI", "name": "AI Agents (Claude / Cursor / T3)", "role": "Deploys via MCP", "cost": "$0.00 / mo", "desc": "Coding agents connect to Hush Platform MCP to create new sites, deploy branches, inspect failed builds, and roll back." },
 
     { "id": "r53", "zone": "ctrl", "icon": "aws-route53", "short": "Route 53", "name": "Amazon Route 53", "role": "Base DNS zone", "cost": "$0.50 / mo", "desc": "The only fixed monthly fee in the stack: one hosted zone for your root Hush domain and wildcard previews." },
-    { "id": "ctrlapi", "zone": "ctrl", "icon": "aws-lambda", "short": "Control API", "name": "Control API (AWS Lambda)", "role": "Hono · stamps sites", "cost": "$0.00 / mo", "desc": "Arm64 Lambda behind HTTP API Gateway. Handles login, site creation, webhook verification, and KVS route updates." },
+    { "id": "ctrlapi", "zone": "ctrl", "icon": "aws-lambda", "short": "Control API", "name": "Control API (AWS Lambda)", "role": "Hono, stamps sites", "cost": "$0.00 / mo", "desc": "Arm64 Lambda behind HTTP API Gateway. Handles login, site creation, webhook verification, and KVS route updates." },
     { "id": "ctrldb", "zone": "ctrl", "icon": "aws-dsql", "short": "Control DSQL", "name": "Control Aurora DSQL", "role": "Metadata & auth", "cost": "≈ $0.05 / mo", "desc": "Serverless Postgres-compatible metadata store for projects, deployments, allowlisted users, and hashed MCP tokens." },
     { "id": "mcp", "zone": "ctrl", "icon": "mcp", "short": "Platform MCP", "name": "Hush Platform MCP (Lambda)", "role": "/mcp for AI agents", "cost": "$0.00 / mo", "desc": "Platform-only MCP server with OAuth 2.1 & scoped tokens (deploy, rollback, logs:read). Deployed user sites stay MCP-free." },
     { "id": "sfn", "zone": "ctrl", "icon": "aws-step-functions", "short": "Step Functions", "name": "AWS Step Functions", "role": "5-stage pipeline", "cost": "$0.00 / mo", "desc": "Coordinates Clone → Build → Assets → Lambda Version → CloudFront KVS cutover. Leaves live route untouched if build fails." },
@@ -43,7 +43,7 @@
     { "id": "s3", "zone": "site", "icon": "aws-s3", "short": "Amazon S3", "name": "Amazon S3 (Immutable Assets)", "role": "Static site files", "cost": "≈ $0.03 / mo", "desc": "Every deploy writes to s3://hush-sites/<site>/<deployId>/. Static sites run 100% from S3 + CloudFront with zero compute." },
     { "id": "sitelambda", "zone": "site", "icon": "aws-lambda", "short": "Lambda :v14", "name": "Site Lambda (arm64 :vN)", "role": "SSR/API per deploy", "cost": "$0.00 / mo", "desc": "Node 22 Graviton Function URL locked to CloudFront OAC. Publishes immutable versions (:v14, :v13) for instant rollbacks." },
     { "id": "ssm", "zone": "site", "icon": "aws-ssm", "short": "SSM Secrets", "name": "SSM Parameter Store", "role": "Encrypted env vars", "cost": "$0.00 / mo", "desc": "Stores per-site secrets as KMS SecureStrings; each site’s IAM role can only read its own /hush/<site>/* path." },
-    { "id": "sitedb", "zone": "site", "icon": "aws-dsql-opt", "short": "Optional Aurora DSQL", "name": "Optional Per-Site Aurora DSQL", "role": "Serverless Postgres · IAM auth (no DB passwords)", "cost": "≈ $0.00 / mo", "desc": "Optional per-site Postgres cluster. Uses short-lived IAM tokens minted by the site Lambda — zero database passwords to leak.", "span": 2 }
+    { "id": "sitedb", "zone": "site", "icon": "aws-dsql-opt", "short": "Optional Aurora DSQL", "name": "Optional Per-Site Aurora DSQL", "role": "Serverless Postgres, IAM auth (no DB passwords)", "cost": "≈ $0.00 / mo", "desc": "Optional per-site Postgres cluster. Uses short-lived IAM tokens minted by the site Lambda — zero database passwords to leak.", "span": 2 }
   ],
   "beats": [
     {
@@ -69,7 +69,7 @@
     },
     {
       "kicker": "Ephemeral Pipeline",
-      "title": "Push code → Step Functions wakes CodeBuild for 30 seconds",
+      "title": "A push wakes Step Functions, which runs CodeBuild for 30 seconds",
       "body": "A <strong>git push</strong> or PR fires a webhook. <strong>Step Functions</strong> boots a Graviton <strong>CodeBuild</strong> container ($0.0034/min), builds your Next.js/Astro/Vite app, uploads assets to <strong>S3</strong>, publishes immutable <strong>Lambda :v14</strong>, and shuts back down to zero.",
       "metric": "$0.73/mo",
       "add": ["sfn", "codebuild"],

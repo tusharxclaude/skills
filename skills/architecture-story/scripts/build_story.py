@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -34,7 +35,7 @@ def validate_and_normalize(spec: dict[str, Any]) -> dict[str, Any]:
             fail(f"zone #{idx + 1} missing unique 'id'")
         norm_z = {
             "id": zid,
-            "title": str(z.get("title") or zid),
+            "title": re.sub(r"^\s*\d+[.)]\s*", "", str(z.get("title") or zid)),
             "tag": str(z.get("tag") or ""),
             "cols": int(z.get("cols") or (1 if idx == 0 and len(zones_raw) >= 3 else 2)),
             "width": float(z.get("width") or (1.02 if int(z.get("cols") or 1) == 1 else 1.85)),
@@ -136,7 +137,7 @@ def validate_and_normalize(spec: dict[str, Any]) -> dict[str, Any]:
             active_zones = list({nodes[nid]["zone"] for nid in touched if nid in nodes})
 
         raw_kicker = str(b.get("kicker") or f"Step {bnum}").strip()
-        kicker = raw_kicker.upper() if raw_kicker.upper().startswith("STEP ") else f"STEP {bnum} OF {total} · {raw_kicker.upper()}"
+        kicker = f"Step {bnum} of {total}: {raw_kicker}" if not raw_kicker.lower().startswith("step ") else raw_kicker
 
         beats.append({
             "kicker": kicker,
@@ -231,6 +232,7 @@ def render_html(data: dict[str, Any]) -> str:
 <title>{html.escape(data["title"])}</title>
 <style>
   :root {{
+    --_bg: var(--background, #f6f8f5);
     --_fg: var(--foreground, #18211c);
     --_muted: var(--muted-foreground, #5c6860);
     --_card: var(--card, #ffffff);
@@ -248,6 +250,7 @@ def render_html(data: dict[str, Any]) -> str:
   }}
   @media (prefers-color-scheme: dark) {{
     :root {{
+      --_bg: var(--background, #0e1311);
       --_fg: var(--foreground, #e8ece6);
       --_muted: var(--muted-foreground, #9aa59e);
       --_card: var(--card, #161c19);
@@ -268,6 +271,7 @@ def render_html(data: dict[str, Any]) -> str:
     margin: 0;
     padding: 0;
     font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+    background: var(--_bg);
     color: var(--_fg);
     -webkit-font-smoothing: antialiased;
   }}
@@ -291,9 +295,10 @@ def render_html(data: dict[str, Any]) -> str:
     border: 1px solid var(--_border);
     background: var(--_card);
     color: var(--_muted);
-    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-    font-size: 12px;
+    font: inherit;
+    font-size: 13px;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     height: 30px;
     min-width: 30px;
     padding: 0 9px;
@@ -348,20 +353,11 @@ def render_html(data: dict[str, Any]) -> str:
     gap: 5px;
     min-height: 96px;
   }}
-  .nar-kicker {{
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--_info);
-  }}
-  .nar-title {{ font-size: 16px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }}
-  .nar-body {{ font-size: 13px; line-height: 1.5; color: var(--_muted); user-select: text; }}
+  .sr-only {{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }}
+  .nar-title {{ font-size: 20px; font-weight: 650; letter-spacing: -0.015em; line-height: 1.25; text-wrap: balance; }}
+  .nar-body {{ font-size: 14px; line-height: 1.55; color: var(--_muted); max-width: 62ch; user-select: text; }}
+  .hint {{ text-wrap: balance; margin: 0; padding: 0 16px; font-size: 12px; color: var(--_muted); }}
+  :focus-visible {{ outline: 2px solid var(--_ring); outline-offset: 2px; }}
   .nar-body strong, .nar-body b {{ color: var(--_fg); font-weight: 600; }}
   .map-stage {{
     position: relative;
@@ -404,21 +400,14 @@ def render_html(data: dict[str, Any]) -> str:
     align-items: center;
     justify-content: space-between;
     gap: 4px;
-    font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--_muted);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--_fg);
   }}
   .zone-tag {{
-    font-weight: 500;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: var(--_sec);
-    font-size: 11px;
-    letter-spacing: 0;
-    text-transform: none;
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--_muted);
   }}
   .zone-col-1 {{ display: flex; flex-direction: column; justify-content: space-around; height: 100%; gap: 8px; min-width: 0; }}
   .zone-grid-2 {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }}
@@ -449,6 +438,7 @@ def render_html(data: dict[str, Any]) -> str:
     transform: translateY(-1px);
   }}
   .svc.selected-node {{ outline: 2px solid var(--_info); outline-offset: 1px; }}
+  .svc:focus-visible {{ outline: 2px solid var(--_ring); outline-offset: 2px; }}
   .svc:hover:not(.hidden-node) {{ border-color: var(--_fg); }}
   .svc:active:not(.hidden-node) {{ transform: scale(0.97); }}
   .svc-logo {{ width: 30px; height: 30px; border-radius: 7px; flex: none; display: grid; place-items: center; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.16); }}
@@ -461,12 +451,10 @@ def render_html(data: dict[str, Any]) -> str:
     top: -5px;
     right: -5px;
     background: var(--_pri);
-    color: var(--_pri-fg);
-    font-family: var(--font-mono, ui-monospace, monospace);
-    font-size: 11px;
-    font-weight: 700;
-    padding: 1px 5px;
-    border-radius: 999px;
+    width: 11px;
+    height: 11px;
+    border: 2px solid var(--_card);
+    border-radius: 50%;
     opacity: 0;
     transform: scale(0.8);
     transition: opacity 180ms ease, transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
@@ -491,16 +479,16 @@ def render_html(data: dict[str, Any]) -> str:
   .kvs-ptr {{ padding: 1px 6px; border-radius: 4px; background: var(--_card); border: 1px solid var(--_border); font-weight: 700; color: var(--_ok); }}
   .kvs-ptr.warn {{ color: var(--_warn); }}
   .wire-bg {{ fill: none; stroke: var(--_muted); stroke-width: 1.5; opacity: 0.22; }}
-  .wire-active {{ fill: none; stroke: var(--_pri); stroke-width: 2.2; stroke-dasharray: 6 5; animation: march 0.75s linear infinite; }}
+  .wire-active {{ fill: none; stroke: var(--_pri); stroke-width: 2.2; stroke-dasharray: 6 5; }}
+  @media (prefers-reduced-motion: no-preference) {{ .wire-active {{ animation: march 0.75s linear infinite; }} }}
+  @media (prefers-reduced-motion: reduce) {{ *, *::before, *::after {{ transition-duration: 0.01ms !important; }} }}
   .wire-info, .wire-mcp {{ stroke: var(--_info); }}
   .wire-warn {{ stroke: var(--_warn); }}
   .wire-danger {{ stroke: var(--_err); }}
   @keyframes march {{ to {{ stroke-dashoffset: -22; }} }}
   .inspector {{
-    background: var(--_card);
-    border: 1px solid var(--_border);
-    border-radius: var(--_rad);
-    padding: 16px;
+    border-top: 1px solid var(--_border);
+    padding: 14px 16px 0;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -508,9 +496,9 @@ def render_html(data: dict[str, Any]) -> str:
   .insp-body {{ flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }}
   .insp-top {{ display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }}
   .insp-top b {{ font-size: 13.5px; }}
-  .pill-tag {{ font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--_sec); border: 1px solid var(--_border); }}
+  .pill-tag {{ font-size: 11px; font-variant-numeric: tabular-nums; padding: 1px 7px; border-radius: 999px; background: var(--_sec); border: 1px solid var(--_border); }}
   .pill-tag.free {{ color: var(--_ok); font-weight: 600; }}
-  .insp-desc {{ font-size: 12.5px; color: var(--_muted); line-height: 1.45; user-select: text; }}
+  .insp-desc {{ max-width: 72ch; font-size: 13px; color: var(--_muted); line-height: 1.45; user-select: text; }}
   @media (max-width: 640px) {{
     .map-stage {{ grid-template-columns: 1fr; min-height: auto; }}
     svg.wires-layer {{ display: none; }}
@@ -524,15 +512,12 @@ def render_html(data: dict[str, Any]) -> str:
     <div class="step-pills" id="pills" role="tablist"></div>
     {metric_html}
     <div class="nav-btns">
-      <button class="nav-btn" id="prevBtn" type="button">← Back</button>
-      <button class="nav-btn primary" id="nextBtn" type="button">Next step →</button>
+      <button class="nav-btn" id="prevBtn" type="button">Back</button>
+      <button class="nav-btn primary" id="nextBtn" type="button">Next</button>
     </div>
   </div>
   <div class="narrative">
-    <div class="nar-kicker">
-      <span id="stepKicker"></span>
-      <span>Click any logo tile to inspect · ← / → keys</span>
-    </div>
+    <div class="sr-only" id="stepKicker" role="status" aria-live="polite"></div>
     <div class="nar-title" id="stepTitle"></div>
     <div class="nar-body" id="stepBody"></div>
   </div>
@@ -540,6 +525,7 @@ def render_html(data: dict[str, Any]) -> str:
     <svg class="wires-layer" id="wires"></svg>
     {"".join(zones_html_parts)}
   </div>
+  <p class="hint">Select a tile to inspect it. Arrow keys change step.</p>
   <div class="inspector">
     <div class="svc-logo" id="inspLogo"></div>
     <div class="insp-body">
@@ -561,12 +547,19 @@ def render_html(data: dict[str, Any]) -> str:
   document.querySelectorAll('.svc').forEach((el) => {{
     const id = el.dataset.id;
     const s = SERVICES[id];
-    el.innerHTML = `<span class="new-dot">NEW</span><div class="svc-logo">${{LOGOS[id]}}</div><div class="svc-txt"><div class="svc-name">${{s.short || s.name}}</div><div class="svc-role">${{s.role}}</div></div>`;
-    el.addEventListener('click', () => {{
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', s.name);
+    el.innerHTML = `<span class="new-dot" role="img" aria-label="New in this step"></span><div class="svc-logo">${{LOGOS[id]}}</div><div class="svc-txt"><div class="svc-name">${{s.short || s.name}}</div><div class="svc-role">${{s.role}}</div></div>`;
+    const pick = () => {{
       if (el.classList.contains('hidden-node')) return;
       selectedSvc = id;
       renderInspector();
       updateSelectedRing();
+    }};
+    el.addEventListener('click', pick);
+    el.addEventListener('keydown', (e) => {{
+      if (e.key === 'Enter' || e.key === ' ') {{ e.preventDefault(); pick(); }}
     }});
   }});
 
@@ -576,6 +569,8 @@ def render_html(data: dict[str, Any]) -> str:
     b.type = 'button';
     b.className = 'step-pill';
     b.textContent = String(idx + 1);
+    b.title = STEPS[idx].kicker;
+    b.setAttribute('aria-label', STEPS[idx].kicker);
     b.addEventListener('click', () => goStep(idx));
     pillsEl.appendChild(b);
   }});
@@ -642,7 +637,7 @@ def render_html(data: dict[str, Any]) -> str:
     const mv = document.getElementById('metricVal');
     if (mv) mv.textContent = st.metric;
     document.getElementById('prevBtn').disabled = curStep === 0;
-    document.getElementById('nextBtn').textContent = curStep === STEPS.length - 1 ? '↺ Replay story' : 'Next step →';
+    document.getElementById('nextBtn').textContent = curStep === STEPS.length - 1 ? 'Replay' : 'Next';
 
     Array.from(pillsEl.children).forEach((p, i) => {{
       p.className = 'step-pill' + (i === curStep ? ' active' : i < curStep ? ' done' : '');
@@ -657,6 +652,8 @@ def render_html(data: dict[str, Any]) -> str:
       el.classList.toggle('hidden-node', !isVis);
       el.classList.toggle('focus-node', isVis && isFoc);
       el.classList.toggle('past-node', isVis && !isFoc);
+      el.tabIndex = isVis ? 0 : -1;
+      el.setAttribute('aria-hidden', String(!isVis));
     }});
     document.querySelectorAll('[data-sbid]').forEach((sb) => {{
       const cfg = (st.status || {{}})[sb.dataset.sbid] || {{}};

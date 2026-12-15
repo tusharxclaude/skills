@@ -30,9 +30,9 @@ Compile progressive architecture decks from a compact JSON spec via [`scripts/bu
   "metric_compare": "Legacy $54",
   "cost_prefix": "Idle: ",
   "zones": [
-    { "id": "ext", "title": "1. Outside", "tag": "Actors", "cols": 1 },
-    { "id": "core", "title": "2. Control Plane", "tag": "Shared", "cols": 2 },
-    { "id": "edge", "title": "3. Edge & Runtime", "tag": "Scales to 0", "cols": 2 }
+    { "id": "ext", "title": "Outside", "tag": "Actors", "cols": 1 },
+    { "id": "core", "title": "Control plane", "tag": "Shared", "cols": 2 },
+    { "id": "edge", "title": "Edge and runtime", "tag": "Scales to zero", "cols": 2 }
   ],
   "nodes": [
     {
@@ -41,7 +41,7 @@ Compile progressive architecture decks from a compact JSON spec via [`scripts/bu
       "icon": "aws-lambda",
       "short": "Control API",
       "name": "Control API (AWS Lambda)",
-      "role": "Hono · stamps sites",
+      "role": "Hono, stamps sites",
       "cost": "$0.00 / mo",
       "desc": "Handles auth, project creation, and edge route updates.",
       "span": 1
@@ -49,7 +49,7 @@ Compile progressive architecture decks from a compact JSON spec via [`scripts/bu
   ],
   "beats": [
     {
-      "kicker": "Install & Login",
+      "kicker": "Install and login",
       "title": "One-sentence headline naming the architectural move",
       "body": "1–2 sentences explaining <strong>only the new nodes and wires</strong> added on this beat.",
       "metric": "$0.55/mo",
@@ -60,5 +60,6 @@ Compile progressive architecture decks from a compact JSON spec via [`scripts/bu
 }
 ```
 
+- **Copy rules:** write plain sentence-case words. Zone titles carry no numbers, tags and roles use commas instead of `·`, and `kicker` is a short screen-reader and tooltip name for the beat that never renders as a heading.
 - **Wire styles:** `[from, to]` (animated primary), `[from, to, "past"]` (subtle background), `[from, to, "info"]` (AI/MCP blue), `[from, to, "warn"]` (rollback/guard amber), `[from, to, "danger"]` (alert red).
 - **Built-in `icon` slugs:** `user`, `browser`, `visitors`, `mobile`, `cli`, `hush`, `github`, `gitlab`, `docker`, `kubernetes`, `terraform`, `cloudflare`, `vercel`, `claude`, `openai`, `gemini`, `mcp`, `aws-route53`, `aws-cloudfront`, `aws-kvs`, `aws-apigw`, `aws-lambda`, `aws-ec2`, `aws-ecs`, `aws-s3`, `aws-dsql`, `aws-dsql-opt`, `aws-dynamodb`, `aws-step-functions`, `aws-codebuild`, `aws-eventbridge`, `aws-sqs`, `aws-budgets`, `aws-cloudwatch`, `aws-acm`, `aws-iam`, `aws-waf`, `aws-ssm`, `aws-cognito`, `aws-bedrock`, `postgres`, `sqlite`, `redis`, `clickhouse`, `kafka`, `supabase`, `stripe`, `oauth`, `webhook`, `server`. Unknown slugs auto-render a deterministic 2-letter monogram badge; run `python3 <skill_dir>/scripts/build_story.py --list-icons` for aliases.
