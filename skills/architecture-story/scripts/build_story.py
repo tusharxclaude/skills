@@ -279,7 +279,8 @@ def render_html(data: dict[str, Any]) -> str:
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
+    padding: 12px 12px 20px;
     user-select: none;
   }}
   .ctrl-bar {{
@@ -364,8 +365,8 @@ def render_html(data: dict[str, Any]) -> str:
     width: 100%;
     display: grid;
     grid-template-columns: {col_template};
-    gap: 8px;
-    min-height: 436px;
+    gap: 8px 22px;
+    margin-top: 6px;
   }}
   svg.wires-layer {{
     position: absolute;
@@ -383,19 +384,18 @@ def render_html(data: dict[str, Any]) -> str:
     border: 1.5px dashed var(--_border);
     border-width: 1.5px 0 0;
     border-radius: 0;
-    padding: 34px 8px 10px;
+    padding: 40px 0 0;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 10px;
     transition: border-color 220ms ease, opacity 220ms ease;
   }}
   .zone.zone-hot {{ border-style: solid; border-color: var(--_ring); }}
   .zone-hdr {{
     position: absolute;
-    top: 9px;
-    left: 10px;
-    right: 10px;
+    top: 10px;
+    left: 2px;
+    right: 2px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -409,7 +409,7 @@ def render_html(data: dict[str, Any]) -> str:
     font-size: 12px;
     color: var(--_muted);
   }}
-  .zone-col-1 {{ display: flex; flex-direction: column; justify-content: space-around; height: 100%; gap: 8px; min-width: 0; }}
+  .zone-col-1 {{ display: flex; flex-direction: column; justify-content: flex-start; gap: 7px; min-width: 0; }}
   .zone-grid-2 {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }}
   .zone-grid-3 {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }}
   .svc {{
@@ -461,6 +461,7 @@ def render_html(data: dict[str, Any]) -> str:
   }}
   .svc.focus-node .new-dot {{ opacity: 1; transform: scale(1); }}
   .kvs-banner {{
+    margin-top: auto;
     z-index: 4;
     background: var(--_code);
     border: 1px solid var(--_border);
@@ -500,7 +501,7 @@ def render_html(data: dict[str, Any]) -> str:
   .pill-tag.free {{ color: var(--_ok); font-weight: 600; }}
   .insp-desc {{ max-width: 72ch; font-size: 13px; color: var(--_muted); line-height: 1.45; user-select: text; }}
   @media (max-width: 640px) {{
-    .map-stage {{ grid-template-columns: 1fr; min-height: auto; }}
+    .map-stage {{ grid-template-columns: 1fr; gap: 22px; }}
     svg.wires-layer {{ display: none; }}
     .zone-col-1 {{ display: grid; grid-template-columns: 1fr 1fr; }}
   }}
