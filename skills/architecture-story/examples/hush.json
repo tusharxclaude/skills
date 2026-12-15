@@ -1,0 +1,122 @@
+{
+  "title": "Hush Architecture — 7-Click Visual Story",
+  "metric_label": "Idle floor:",
+  "metric_compare": "Forkrail $54",
+  "cost_prefix": "Idle: ",
+  "zones": [
+    { "id": "ext", "title": "1. Outside", "tag": "Actors", "cols": 1, "width": 1.02 },
+    {
+      "id": "ctrl",
+      "title": "2. Control Plane",
+      "tag": "AWS · 1×",
+      "cols": 2,
+      "width": 1.85,
+      "footer": ["Installed once via <b>npx hush install</b>", "OpenTofu"]
+    },
+    {
+      "id": "site",
+      "title": "3. Edge & Per-Site",
+      "tag": "AWS · 0-idle",
+      "cols": 2,
+      "width": 1.85,
+      "status_bar": { "id": "kvs", "left": "littledays.app →", "default": "S3 + λ :v14" }
+    }
+  ],
+  "nodes": [
+    { "id": "dev", "zone": "ext", "icon": "hush", "short": "You (Browser)", "name": "You (Dashboard & CLI)", "role": "Dashboard & CLI", "cost": "$0.00 / mo", "desc": "Sign in with GitHub OAuth or Passkey. Your browser only holds an HttpOnly session cookie — never AWS IAM keys." },
+    { "id": "github", "zone": "ext", "icon": "github", "short": "GitHub App", "name": "GitHub + Hush App", "role": "OAuth & webhooks", "cost": "$0.00 / mo", "desc": "GitHub OAuth verifies your identity; the Hush GitHub App fires push/PR webhooks and mints 10-minute clone tokens." },
+    { "id": "visitors", "zone": "ext", "icon": "visitors", "short": "Visitors", "name": "Site Visitors", "role": "HTTPS traffic", "cost": "$0.00 / mo", "desc": "HTTPS requests hit the nearest CloudFront edge POP and route straight to S3 or your site Lambda." },
+    { "id": "claude", "zone": "ext", "icon": "claude", "short": "Claude / AI", "name": "AI Agents (Claude / Cursor / T3)", "role": "Deploys via MCP", "cost": "$0.00 / mo", "desc": "Coding agents connect to Hush Platform MCP to create new sites, deploy branches, inspect failed builds, and roll back." },
+
+    { "id": "r53", "zone": "ctrl", "icon": "aws-route53", "short": "Route 53", "name": "Amazon Route 53", "role": "Base DNS zone", "cost": "$0.50 / mo", "desc": "The only fixed monthly fee in the stack: one hosted zone for your root Hush domain and wildcard previews." },
+    { "id": "ctrlapi", "zone": "ctrl", "icon": "aws-lambda", "short": "Control API", "name": "Control API (AWS Lambda)", "role": "Hono · stamps sites", "cost": "$0.00 / mo", "desc": "Arm64 Lambda behind HTTP API Gateway. Handles login, site creation, webhook verification, and KVS route updates." },
+    { "id": "ctrldb", "zone": "ctrl", "icon": "aws-dsql", "short": "Control DSQL", "name": "Control Aurora DSQL", "role": "Metadata & auth", "cost": "≈ $0.05 / mo", "desc": "Serverless Postgres-compatible metadata store for projects, deployments, allowlisted users, and hashed MCP tokens." },
+    { "id": "mcp", "zone": "ctrl", "icon": "mcp", "short": "Platform MCP", "name": "Hush Platform MCP (Lambda)", "role": "/mcp for AI agents", "cost": "$0.00 / mo", "desc": "Platform-only MCP server with OAuth 2.1 & scoped tokens (deploy, rollback, logs:read). Deployed user sites stay MCP-free." },
+    { "id": "sfn", "zone": "ctrl", "icon": "aws-step-functions", "short": "Step Functions", "name": "AWS Step Functions", "role": "5-stage pipeline", "cost": "$0.00 / mo", "desc": "Coordinates Clone → Build → Assets → Lambda Version → CloudFront KVS cutover. Leaves live route untouched if build fails." },
+    { "id": "codebuild", "zone": "ctrl", "icon": "aws-codebuild", "short": "CodeBuild", "name": "AWS CodeBuild (arm1.small)", "role": "Ephemeral builder", "cost": "$0.00 / mo", "desc": "Wakes up on arm1.small ($0.0034/min, 100 free min/mo), runs OpenNext / Astro / Vite build with S3 cache, then vanishes." },
+    { "id": "budgets", "zone": "ctrl", "icon": "aws-budgets", "short": "AWS Budgets", "name": "AWS Budgets Spend Guard", "role": "Auto-pauses at cap", "cost": "$0.00 / mo", "desc": "Watches monthly AWS spend; if a site crosses its dollar cap, flips paused=true in CloudFront KVS in <1 second." },
+    { "id": "cloudwatch", "zone": "ctrl", "icon": "aws-cloudwatch", "short": "CloudWatch", "name": "Amazon CloudWatch Logs", "role": "Build & app logs", "cost": "≈ $0.15 / mo", "desc": "Streams live CodeBuild output and per-site Lambda logs to both the dashboard and get_build_logs MCP tool." },
+
+    { "id": "cloudfront", "zone": "site", "icon": "aws-cloudfront", "short": "CloudFront", "name": "Amazon CloudFront CDN", "role": "Global edge & OAC", "cost": "$0 (10M free)", "desc": "Single multi-tenant edge layer serving every site and PR preview URL with Origin Access Control (OAC)." },
+    { "id": "kvs", "zone": "site", "icon": "aws-kvs", "short": "CF + KVS", "name": "CloudFront Function + KeyValueStore", "role": "<1 ms host router", "cost": "$0 (2M free)", "desc": "Replaces Forkrail’s $54/mo EC2 router! Looks up Host in KeyValueStore and rewrites origin to S3 or Lambda :vN at the edge." },
+    { "id": "acm", "zone": "site", "icon": "aws-acm", "short": "ACM TLS", "name": "AWS Certificate Manager", "role": "Auto HTTPS certs", "cost": "$0.00 / mo", "desc": "Issues and renews wildcard and custom-domain HTTPS certificates automatically after DNS TXT/CNAME check." },
+    { "id": "s3", "zone": "site", "icon": "aws-s3", "short": "Amazon S3", "name": "Amazon S3 (Immutable Assets)", "role": "Static site files", "cost": "≈ $0.03 / mo", "desc": "Every deploy writes to s3://hush-sites/<site>/<deployId>/. Static sites run 100% from S3 + CloudFront with zero compute." },
+    { "id": "sitelambda", "zone": "site", "icon": "aws-lambda", "short": "Lambda :v14", "name": "Site Lambda (arm64 :vN)", "role": "SSR/API per deploy", "cost": "$0.00 / mo", "desc": "Node 22 Graviton Function URL locked to CloudFront OAC. Publishes immutable versions (:v14, :v13) for instant rollbacks." },
+    { "id": "ssm", "zone": "site", "icon": "aws-ssm", "short": "SSM Secrets", "name": "SSM Parameter Store", "role": "Encrypted env vars", "cost": "$0.00 / mo", "desc": "Stores per-site secrets as KMS SecureStrings; each site’s IAM role can only read its own /hush/<site>/* path." },
+    { "id": "sitedb", "zone": "site", "icon": "aws-dsql-opt", "short": "Optional Aurora DSQL", "name": "Optional Per-Site Aurora DSQL", "role": "Serverless Postgres · IAM auth (no DB passwords)", "cost": "≈ $0.00 / mo", "desc": "Optional per-site Postgres cluster. Uses short-lived IAM tokens minted by the site Lambda — zero database passwords to leak.", "span": 2 }
+  ],
+  "beats": [
+    {
+      "kicker": "Install & Login",
+      "title": "Install once in your AWS account & log in via GitHub",
+      "body": "Run <strong>npx hush install</strong> once. To sign in, <strong>GitHub OAuth 2.0 (PKCE)</strong> checks your handle against an allowlist in <strong>Control Aurora DSQL</strong> and sets an HttpOnly cookie — zero AWS keys ever live in the browser.",
+      "metric": "$0.55/mo",
+      "add": ["dev", "github", "r53", "ctrlapi", "ctrldb"],
+      "focus": ["dev", "github", "ctrlapi", "ctrldb"],
+      "inspect": "ctrlapi",
+      "status": { "kvs": { "hidden": true } },
+      "wires": [["dev", "github"], ["github", "ctrlapi"], ["dev", "ctrlapi"], ["ctrlapi", "ctrldb"]]
+    },
+    {
+      "kicker": "Add a New Site",
+      "title": "Click “Add Site” — Hush stamps isolated serverless slots",
+      "body": "Pick a repo in the dashboard. Behind the scenes, <strong>Control API</strong> binds a GitHub App webhook and stamps an isolated <strong>S3 prefix</strong>, an <strong>arm64 Lambda</strong> shell, <strong>SSM secrets</strong>, and an optional <strong>Aurora DSQL</strong> database — all costing $0 while idle.",
+      "metric": "$0.60/mo",
+      "add": ["s3", "sitelambda", "ssm", "sitedb"],
+      "inspect": "sitelambda",
+      "status": { "kvs": { "hidden": true } },
+      "wires": [["dev", "ctrlapi", "past"], ["ctrlapi", "github"], ["ctrlapi", "s3"], ["ctrlapi", "sitelambda"], ["sitelambda", "ssm"], ["sitelambda", "sitedb"]]
+    },
+    {
+      "kicker": "Ephemeral Pipeline",
+      "title": "Push code → Step Functions wakes CodeBuild for 30 seconds",
+      "body": "A <strong>git push</strong> or PR fires a webhook. <strong>Step Functions</strong> boots a Graviton <strong>CodeBuild</strong> container ($0.0034/min), builds your Next.js/Astro/Vite app, uploads assets to <strong>S3</strong>, publishes immutable <strong>Lambda :v14</strong>, and shuts back down to zero.",
+      "metric": "$0.73/mo",
+      "add": ["sfn", "codebuild"],
+      "inspect": "codebuild",
+      "status": { "kvs": { "hidden": true } },
+      "wires": [["github", "ctrlapi"], ["ctrlapi", "sfn"], ["sfn", "codebuild"], ["codebuild", "s3"], ["codebuild", "sitelambda"]]
+    },
+    {
+      "kicker": "Server-Free Edge Router",
+      "title": "CloudFront + KeyValueStore replaces the $54/mo EC2 router",
+      "body": "Here is how Hush stays dirt cheap: when visitors hit <strong>CloudFront</strong>, a &lt;1 ms <strong>CloudFront Function</strong> reads the domain from <strong>KeyValueStore</strong> and routes static files straight to <strong>S3</strong> and SSR/API calls straight to <strong>Lambda :v14</strong>.",
+      "metric": "$0.76/mo",
+      "add": ["visitors", "cloudfront", "kvs", "acm"],
+      "inspect": "kvs",
+      "status": { "kvs": { "text": "S3 + λ :v14" } },
+      "wires": [["codebuild", "kvs", "past"], ["visitors", "cloudfront"], ["cloudfront", "kvs"], ["cloudfront", "s3"], ["cloudfront", "sitelambda"], ["sitelambda", "sitedb", "past"]]
+    },
+    {
+      "kicker": "0.3-Second Rollback & Previews",
+      "title": "Rollbacks & PR promotions are a single KeyValueStore write",
+      "body": "Every past deploy keeps its immutable S3 folder and Lambda version (<strong>:v13</strong>, <strong>:v12</strong>) at $0 idle. If <strong>:v14</strong> has a bug, clicking Rollback simply flips the <strong>KeyValueStore</strong> pointer back to <strong>:v13</strong> globally in ~300 ms — zero rebuild!",
+      "metric": "$0.76/mo",
+      "focus": ["kvs", "sitelambda", "s3"],
+      "inspect": "kvs",
+      "status": { "kvs": { "text": "↺ flipped to λ :v13 (310 ms)", "highlight": true, "tone": "warn" } },
+      "wires": [["ctrlapi", "kvs", "warn"], ["visitors", "cloudfront", "past"], ["cloudfront", "kvs", "warn"], ["cloudfront", "sitelambda", "warn"]]
+    },
+    {
+      "kicker": "AI Platform MCP",
+      "title": "AI agents create sites & deployments via Hush Platform MCP",
+      "body": "<strong>Claude Code, Cursor, or T3 Code</strong> connect to <strong>Hush Platform MCP</strong> using OAuth 2.1 or a scoped token to create projects, trigger preview builds, read <strong>CloudWatch</strong> errors, and promote deploys — while your deployed websites stay free of MCP code.",
+      "metric": "$0.92/mo",
+      "add": ["claude", "mcp", "cloudwatch"],
+      "inspect": "mcp",
+      "status": { "kvs": { "text": "S3 + λ :v14" } },
+      "wires": [["claude", "mcp", "mcp"], ["mcp", "ctrlapi", "mcp"], ["ctrlapi", "sfn", "mcp"], ["mcp", "cloudwatch", "mcp"], ["sitelambda", "cloudwatch", "past"]]
+    },
+    {
+      "kicker": "Full Architecture + Spend Guard",
+      "title": "Complete scale-to-zero platform, protected by AWS Budgets",
+      "body": "Finally, <strong>AWS Budgets Spend Guard</strong> watches your bill: if any site hits its monthly cap, it flips <strong>paused: true</strong> at the CloudFront edge before Lambda even runs. Total idle floor for 6+ sites: <strong>≈ $1.01 / month</strong>.",
+      "metric": "$1.01/mo",
+      "add": ["budgets"],
+      "focus": ["budgets", "kvs"],
+      "inspect": "budgets",
+      "status": { "kvs": { "text": "S3 + λ :v14 (cap guard armed)", "highlight": true } },
+      "wires": [["visitors", "cloudfront", "past"], ["cloudfront", "kvs", "past"], ["cloudfront", "s3", "past"], ["cloudfront", "sitelambda", "past"], ["claude", "mcp", "mcp"], ["mcp", "ctrlapi", "past"], ["ctrlapi", "sfn", "past"], ["sfn", "codebuild", "past"], ["budgets", "kvs", "warn"]]
+    }
+  ]
+}
