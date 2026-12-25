@@ -47,9 +47,9 @@ Search terms leave the machine, so describe the problem generically, without pro
 
 Write a short list: **adopt**, **reject** (with the reason), **test**. When sources disagree, the running system outranks the installed source, which outranks official docs, which outrank blogs. A disagreement you cannot settle by reading goes under **test**.
 
-Rejecting is half the value: guidelines usually say where *not* to use the new thing.
+Rejecting is half the value: guidelines usually say where *not* to use the new thing. Weigh a warning by how likely its source says the harm is, as well as how bad. When the harm is rare and rejecting leaves "better" out of reach, adopt and report the risk.
 
-Settle technical choices yourself and say what you chose. A choice that changes what the product does goes to the user; if you cannot ask, keep today's behaviour and put the choice in your report.
+Settle technical choices yourself and say what you chose. A choice that changes what the product does goes to the user; if you cannot ask, keep today's behaviour and put the choice in your report. Enforcing what the project already declares (a schema constraint, a type, a documented rule) is a fix, so make it.
 
 *Done when* every finding you will act on sits in one of the three, and each adopt item is needed to reach "better" from step 1.
 
@@ -65,6 +65,7 @@ For each item on the adopt list: predict what will change, change only that, loo
 
 - Compare old and new under the same conditions, alternating runs. If the old version suddenly measures well too, the measurement broke.
 - Measure before optimising, and let the numbers choose the target.
+- Run a check only when its result could change what ships, and keep each under a minute or so.
 - An addition that shows no gain comes out, even when a source recommended it. Equal results with less code is a win.
 
 *Done when* every item is kept with evidence or discarded.
@@ -79,6 +80,8 @@ Check where it will really live:
 - the edge cases in the baseline, for anything you made worse
 - the shipped artifact, downloaded or installed the way a user gets it
 
-Then record it where the project keeps decisions: what was chosen, what was rejected and why, and the gotchas that cost time.
+Then go back to the complaint that started this and look for a second cause on the same path. Fix it if it is small; otherwise report it.
 
-*Done when* each line is checked or named as untested. Report the result first, then the evidence against the baseline, then what is untested.
+Record the work where the project keeps decisions: what was chosen, what was rejected and why, and the gotchas that cost time.
+
+*Done when* each line is checked or named as untested, and the final version has been tested against the "better" sentence from step 1. Report that result first, met or not, then the evidence against the baseline, then what is untested.
